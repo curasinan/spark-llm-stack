@@ -1,0 +1,58 @@
+services:
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: openwebui
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1
+      - OPENAI_API_KEY=dummy
+      - ENABLE_OLLAMA_API=false
+      - PORT=8080
+    volumes:
+      - openwebui_data:/app/backend/data
+
+volumes:
+  openwebui_data:
+
+  qwenflash:
+    image: vllm/vllm-openai:qwen38-flash-next
+    container_name: qwenflash
+    restart: unless-stopped        # her açılışta otomatik kalkar
+    network_mode: host             # kartın komutundaki --network host karşılığı
+    ipc: host                      # paylaşımlı bellek: PyTorch worker'ları arası veri aktarımı için
+    ulimits:
+      memlock: -1                  # sayfa kilitleme sınırı kaldırılıyor (mmap edilen sidecar için)
+      stack: 67108864              # 64 MB yığın; derin çağrı zincirlerinde çökmeyi önler
+    environment:
+      - VLLM_PLE_QUANT_DIR=/ples_nvfp4
+      - VLLM_PLE_CPU_OFFLOAD=1
+      - VLLM_PLE_OFFLOAD_READY_TIMEOUT=3600
+    volumes:
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/worker_image_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/v1/ple_offload/worker.py:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/ple_layer_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/models/qwen3_8_flash_next/nvidia/ple_layer.py:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-sidecar/ples_nvfp4:/ples_nvfp4:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/qwen-nvfp4-modelopt:/model:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]   # --gpus all'ın compose karşılığı
+    command: >
+      --model /model
+      --served-model-name Qwen3.8-Flash-Next-NVFP4
+      --quantization modelopt_fp4
+      --distributed-executor-backend mp
+      --tensor-parallel-size 1
+      --kv-cache-memory=10737418240
+      --max-num-seqs 8
+      --max-model-len 262144
+      --max-num-batched-tokens 8192
+      --enable-prefix-caching
+      --no-enable-flashinfer-autotune
+      --enable-auto-tool-choice --tool-call-parser qwen3_xml
+      --reasoning-parser qwen3
+      --host 127.0.0.1
+      --port 8000
