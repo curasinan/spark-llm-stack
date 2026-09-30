@@ -1,0 +1,12 @@
+[Unit]
+Description=Warm PLE sidecar into page cache
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=15min
+ExecStart=/bin/sh -c 'cat /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-sidecar/ples_nvfp4/* > /dev/null'
+
+[Install]
+WantedBy=multi-user.target

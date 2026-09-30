@@ -2,7 +2,7 @@ services:
   qwenflash:
     image: vllm/vllm-openai:qwen38-flash-next
     container_name: qwenflash
-    restart: unless-stopped
+    restart: always
     network_mode: host
     ipc: host
     ulimits:
@@ -44,7 +44,7 @@ services:
   openwebui:
     image: ghcr.io/open-webui/open-webui:main
     container_name: openwebui
-    restart: unless-stopped
+    restart: always
     network_mode: host
     environment:
       - OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1
@@ -57,13 +57,26 @@ services:
   portainer:
     image: portainer/portainer-ce:latest
     container_name: portainer
-    restart: unless-stopped
+    restart: always
     ports:
       - "127.0.0.1:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
 
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: phoenix
+    restart: always
+    ports:
+      - "127.0.0.1:6006:6006"     # web arayuzu
+      - "127.0.0.1:4317:4317"     # OTLP gRPC: trace'lerin gonderildigi port
+    environment:
+      - PHOENIX_WORKING_DIR=/mnt/data
+    volumes:
+      - phoenix_data:/mnt/data
+
 volumes:
   openwebui_data:
+  phoenix_data:
   portainer_data:
