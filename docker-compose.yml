@@ -1,17 +1,21 @@
 services:
   qwenflash:
-    image: vllm/vllm-openai:qwen38-flash-next
+    # Digest sabit: ple-ref overlay dosyalari bu imajdaki vLLM surumune gore yazildi
+    image: vllm/vllm-openai:qwen38-flash-next@sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
     container_name: qwenflash
     restart: always
     network_mode: host
     ipc: host
+    # Bellek tukenirse kernel once diger surecleri oldursun
+    oom_score_adj: -500
     ulimits:
       memlock: -1
       stack: 67108864
     environment:
       - VLLM_PLE_QUANT_DIR=/ples_nvfp4
       - VLLM_PLE_CPU_OFFLOAD=1
-      - VLLM_PLE_OFFLOAD_READY_TIMEOUT=3600
+      # Normal acilis ~10 dk; takilirsa 20 dk'da hata versin, restart: always yeniden denesin
+      - VLLM_PLE_OFFLOAD_READY_TIMEOUT=1200
     volumes:
       - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/worker_image_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/v1/ple_offload/worker.py:ro
       - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/ple_layer_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/models/qwen3_8_flash_next/nvidia/ple_layer.py:ro
@@ -40,22 +44,32 @@ services:
       --reasoning-parser qwen3
       --host 127.0.0.1
       --port 8000
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25m
 
   openwebui:
-    image: ghcr.io/open-webui/open-webui:main
+    image: ghcr.io/open-webui/open-webui:main@sha256:8b432fe0a65b91116afc7961365c6cca5379cc923171386a96691f3471f3cae9
     container_name: openwebui
     restart: always
     network_mode: host
+    # SQLite yazarken SIGKILL yemesin
+    stop_grace_period: 30s
     environment:
       - OPENAI_API_BASE_URL=http://127.0.0.1:8000/v1
+      # vLLM'de --api-key yok; Open WebUI bos deger kabul etmedigi icin yer tutucu
       - OPENAI_API_KEY=dummy
       - ENABLE_OLLAMA_API=false
+      - HOST=127.0.0.1
       - PORT=8080
     volumes:
       - openwebui_data:/app/backend/data
 
   portainer:
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:latest@sha256:4d616db18cfeb5dd41a69c0958bc825c84483ea9cde1106eb82a5d26f3bd8b0e
     container_name: portainer
     restart: always
     ports:
@@ -65,7 +79,7 @@ services:
       - portainer_data:/data
 
   phoenix:
-    image: arizephoenix/phoenix:latest
+    image: arizephoenix/phoenix:latest@sha256:d55a4ffac8c670e2d0bf72e44e81e32a73e832b7ce449e6e4567487adfa9d8d6
     container_name: phoenix
     restart: always
     ports:
