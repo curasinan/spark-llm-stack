@@ -1,9 +1,13 @@
 name: monitoring
+x-logging: &logging
+  options: { max-size: "50m", max-file: "3" }
+
 services:
   prometheus:
     image: prom/prometheus:latest@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
     container_name: prometheus
     restart: always
+    logging: *logging
     network_mode: host
     mem_limit: 2g
     command:
@@ -18,10 +22,9 @@ services:
     image: prom/node-exporter:latest@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
     container_name: node-exporter
     restart: always
+    logging: *logging
     network_mode: host
     pid: host
-    logging:
-      options: { max-size: "50m", max-file: "3" }
     mem_limit: 256m
     command:
       - --path.rootfs=/host
@@ -35,6 +38,7 @@ services:
     image: grafana/grafana:latest@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
     container_name: grafana
     restart: always
+    logging: *logging
     network_mode: host
     mem_limit: 1g
     environment:

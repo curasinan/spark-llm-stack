@@ -1,9 +1,13 @@
+x-logging: &logging
+  options: { max-size: "50m", max-file: "3" }
+
 services:
   qwenflash:
     # Digest sabit: ple-ref overlay dosyalari bu imajdaki vLLM surumune gore yazildi
     image: vllm/vllm-openai:qwen38-flash-next@sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
     container_name: qwenflash
     restart: always
+    logging: *logging
     network_mode: host
     ipc: host
     # Bellek tukenirse kernel once diger surecleri oldursun
@@ -55,6 +59,7 @@ services:
     image: ghcr.io/open-webui/open-webui:main@sha256:8b432fe0a65b91116afc7961365c6cca5379cc923171386a96691f3471f3cae9
     container_name: openwebui
     restart: always
+    logging: *logging
     network_mode: host
     # SQLite yazarken SIGKILL yemesin
     stop_grace_period: 30s
@@ -72,6 +77,7 @@ services:
     image: portainer/portainer-ce:latest@sha256:4d616db18cfeb5dd41a69c0958bc825c84483ea9cde1106eb82a5d26f3bd8b0e
     container_name: portainer
     restart: always
+    logging: *logging
     ports:
       - "127.0.0.1:9000:9000"
     volumes:
@@ -82,6 +88,7 @@ services:
     image: arizephoenix/phoenix:latest@sha256:d55a4ffac8c670e2d0bf72e44e81e32a73e832b7ce449e6e4567487adfa9d8d6
     container_name: phoenix
     restart: always
+    logging: *logging
     ports:
       - "127.0.0.1:6006:6006"     # web arayuzu
       - "127.0.0.1:4317:4317"     # OTLP gRPC: trace'lerin gonderildigi port
