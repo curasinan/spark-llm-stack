@@ -20,10 +20,14 @@ services:
     restart: always
     network_mode: host
     pid: host
+    logging:
+      options: { max-size: "50m", max-file: "3" }
     mem_limit: 256m
     command:
       - --path.rootfs=/host
       - --web.listen-address=127.0.0.1:9100
+      - --no-collector.cpufreq   # GB10: cpufreq sysfs okumasi aralikli takiliyor, scrape slotu sizdiriyor
+      - --path.udev.data=/host/run/udev/data
     volumes:
       - /:/host:ro,rslave
 
