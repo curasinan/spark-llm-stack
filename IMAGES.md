@@ -8,3 +8,10 @@ sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
   Ardindan compose'taki image satirini vllm-backup:qwen38-flash-next-arm64 yap.
 - Not: docker save bu Docker'da (29.6.2, containerd store) katmanlari icermeyen bir arsiv uretiyor
   ve hata vermiyor. Yedegi skopeo ile al, katman sayisini registry ile karsilastirarak dogrula.
+
+## vLLM v0.31.0 (model eval adaylari, docs/llm-eval.md)
+- Index digest (compose.eval.yml'de sabit): sha256:c1c9f6fd5c109ba7f0546a59f5b2f15fb87f64c77782e90a27b648b42a8e67c3
+- arm64 manifest digest: sha256:3f7dd5b777d34d1724456ce71f87385dca288c3bb23029ab27dee358f5d2b971
+- Yedek: /opt/backups/vllm-v0.31.0-arm64.tar (skopeo, docker-archive)
+- Geri yukleme: docker load -i /opt/backups/vllm-v0.31.0-arm64.tar; image satiri vllm-backup:v0.31.0-arm64
+- Ana docker-compose.yml bu imaji kullanmaz; kazanan secilirse oraya bu digest'le girer.

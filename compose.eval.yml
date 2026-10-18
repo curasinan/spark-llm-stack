@@ -1,0 +1,132 @@
+# Model secimi eval'i: uc aday, ayni protokol (KV cache 4 GiB, max-model-len 32768), port 8001.
+# Ana docker-compose.yml'e dokunmaz: ayri proje (llm-eval), her aday kendi profilinde, tek tek kalkar.
+# Kazanan secilene kadar uretim qwenflash olarak kalir. Prosedur: docs/llm-eval.md
+#   docker compose -f compose.eval.yml --profile flashnext up -d
+#   docker compose -f compose.eval.yml --profile flashnext down
+# Eval sirasinda qwenflash durdurulmus olmali (bellek); oom_score_adj 500: eval bir arastirma isi,
+# bellek biterse ilk o oldurulur (Gateway ve runtime -900).
+name: llm-eval
+
+x-logging: &logging
+  options: { max-size: "50m", max-file: "3" }
+
+x-gpu: &gpu
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: all
+          capabilities: [gpu]
+
+x-health-test: &health-test
+  ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
+
+services:
+  eval-flashnext:
+    profiles: [flashnext]
+    # Uretimdeki imaj ve PLE overlay'leri aynen; sadece KV, max-model-len ve port farkli
+    image: vllm/vllm-openai:qwen38-flash-next@sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
+    container_name: eval-flashnext
+    restart: "no"
+    logging: *logging
+    network_mode: host
+    ipc: host
+    oom_score_adj: 500
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    environment:
+      - VLLM_PLE_QUANT_DIR=/ples_nvfp4
+      - VLLM_PLE_CPU_OFFLOAD=1
+      - VLLM_PLE_OFFLOAD_READY_TIMEOUT=1200
+    volumes:
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/worker_image_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/v1/ple_offload/worker.py:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/ple_layer_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/models/qwen3_8_flash_next/nvidia/ple_layer.py:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-sidecar/ples_nvfp4:/ples_nvfp4:ro
+      - /opt/models/Qwen3.8-Flash-Next-NVFP4/qwen-nvfp4-modelopt:/model:ro
+    deploy: *gpu
+    command: >
+      --model /model
+      --served-model-name Qwen3.8-Flash-Next-NVFP4
+      --quantization modelopt_fp4
+      --distributed-executor-backend mp
+      --tensor-parallel-size 1
+      --kv-cache-memory=4294967296
+      --max-num-seqs 8
+      --max-model-len 32768
+      --max-num-batched-tokens 8192
+      --enable-prefix-caching
+      --no-enable-flashinfer-autotune
+      --enable-auto-tool-choice --tool-call-parser qwen3_xml
+      --reasoning-parser qwen3
+      --host 127.0.0.1
+      --port 8001
+    healthcheck:
+      test: *health-test
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25m
+
+  eval-qwen36-35b:
+    profiles: [qwen36-35b]
+    image: vllm/vllm-openai:v0.31.0@sha256:c1c9f6fd5c109ba7f0546a59f5b2f15fb87f64c77782e90a27b648b42a8e67c3
+    container_name: eval-qwen36-35b
+    restart: "no"
+    logging: *logging
+    network_mode: host
+    ipc: host
+    oom_score_adj: 500
+    volumes:
+      - /opt/models/Qwen3.6-35B-A3B-NVFP4:/model:ro
+    deploy: *gpu
+    # Kuantizasyon checkpoint'in kendi config'inden okunur; okunamazsa --quantization modelopt ekleyin
+    command: >
+      --model /model
+      --served-model-name Qwen3.6-35B-A3B-NVFP4
+      --tensor-parallel-size 1
+      --kv-cache-memory=4294967296
+      --max-num-seqs 8
+      --max-model-len 32768
+      --max-num-batched-tokens 8192
+      --enable-auto-tool-choice --tool-call-parser qwen3_coder
+      --reasoning-parser qwen3
+      --host 127.0.0.1
+      --port 8001
+    healthcheck:
+      test: *health-test
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15m
+
+  eval-qwen38-27b:
+    profiles: [qwen38-27b]
+    image: vllm/vllm-openai:v0.31.0@sha256:c1c9f6fd5c109ba7f0546a59f5b2f15fb87f64c77782e90a27b648b42a8e67c3
+    container_name: eval-qwen38-27b
+    restart: "no"
+    logging: *logging
+    network_mode: host
+    ipc: host
+    oom_score_adj: 500
+    volumes:
+      - /opt/models/Qwen3.8-27B-NVFP4:/model:ro
+    deploy: *gpu
+    command: >
+      --model /model
+      --served-model-name Qwen3.8-27B-NVFP4
+      --tensor-parallel-size 1
+      --kv-cache-memory=4294967296
+      --max-num-seqs 8
+      --max-model-len 32768
+      --max-num-batched-tokens 8192
+      --enable-auto-tool-choice --tool-call-parser qwen3_coder
+      --reasoning-parser qwen3
+      --host 127.0.0.1
+      --port 8001
+    healthcheck:
+      test: *health-test
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15m
