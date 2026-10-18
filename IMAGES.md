@@ -1,6 +1,7 @@
 sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
 
 ## vLLM imaj yedegi
+- Uretimde degil (2026-10-19): Flash-Next bu makinede acilmaz; imaj ve yedegi diskte kalir.
 - Index digest (compose'ta sabit): sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
 - arm64 manifest digest: sha256:3b0e188ffceb3d07e09c3cb5215433a0020eacf02d7f882ed3a8bfd15454477e
 - Yedek: /opt/backups/vllm-qwen38-flash-next-arm64.tar (skopeo ile registry'den, docker-archive formati)
@@ -14,4 +15,4 @@ sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
 - arm64 manifest digest: sha256:3f7dd5b777d34d1724456ce71f87385dca288c3bb23029ab27dee358f5d2b971
 - Yedek: /opt/backups/vllm-v0.31.0-arm64.tar (skopeo, docker-archive)
 - Geri yukleme: docker load -i /opt/backups/vllm-v0.31.0-arm64.tar; image satiri vllm-backup:v0.31.0-arm64
-- Ana docker-compose.yml bu imaji kullanmaz; kazanan secilirse oraya bu digest'le girer.
+- Ana docker-compose.yml bu imaji kullanir: servis qwen36, model Qwen3.6-35B-A3B-NVFP4, port 8000 (2026-10-19).

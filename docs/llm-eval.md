@@ -2,13 +2,13 @@
 
 ## Kurallar
 
-- Kazanan seçilene kadar `docker-compose.yml` değişmez. Adaylar `compose.eval.yml` ile ayrı bir
-  projede (`llm-eval`), her biri kendi profilinde, tek tek ve 8001 portunda kalkar.
+- Kazanan seçildi (2026-10-19): üretim servisi `qwen36`, model Qwen3.6-35B-A3B-NVFP4, port 8000.
+  Adaylar `compose.eval.yml` ile ayrı bir projede (`llm-eval`), her biri kendi profilinde, tek tek ve 8001 portunda kalkar.
 - Flash-Next (`qwenflash`) aday değil ve bu projede artık açılmaz (karar 2026-10-18): açılışta
   vLLM toplam belleğin %92'sinin (112 GiB) boş olmasını ister; masaüstü oturumu ve stack
   konteynerleriyle makinede ~106 GiB boş kalır ve açılış `Free memory on device ... is less
-  than desired GPU memory utilization` ile düşer. Üretim, kazanan `docker-compose.yml`'e girene
-  kadar kapalı kalır.
+  than desired GPU memory utilization` ile düşer. Üretim `docker-compose.yml`'deki `qwen36`
+  servisidir.
 - Protokol, her aday için aynı: KV cache 4 GiB (`--kv-cache-memory=4294967296`),
   `--max-model-len 32768`, `--gpu-memory-utilization 0.80` (vLLM'in açılışta boş görmek
   istediği pay: 97 GiB; adaylar ~35-45 GiB kullanır, KV zaten sabit), aynı vakalar
@@ -108,9 +108,10 @@ cd ~/work/forecast-model && .venv/bin/python scripts/llm_eval.py report ~/llm_ev
   ~/llm_eval/qwen38-27b.json --out ~/llm_eval/report.md
 ```
 
-Pencere sonunda eval profilleri inmiş olmalı (`docker ps --filter name=eval-` boş). Üretim
-açılmaz: kazanan seçilince `docker-compose.yml`'e `IMAGES.md`'deki digest ve bu dosyadaki
-protokolün üretim değerleriyle girer; o değişiklik ayrı bir commit'tir.
+Pencere sonunda eval profilleri inmiş olmalı (`docker ps --filter name=eval-` boş) ve üretim
+geri gelir: `cd ~/stack && docker compose up -d qwen36 --pull never`, sağlıklı olana kadar bekleyin
+(~5 dk), sonra `cd ~/work/forecast-model && .venv/bin/python scripts/llm_smoke.py`. Bir sonraki
+eval'de 0. adım `docker compose stop qwen36` ile başlar.
 
 Bir aday kalkmazsa (`~/llm_eval/<container>.log`), o profili `down` edip sonrakine geçin.
 Sonuç dosyası olmayan aday raporda yer almaz. Her şey ters giderse: eval profillerini `down`.

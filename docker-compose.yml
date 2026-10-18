@@ -2,29 +2,21 @@ x-logging: &logging
   options: { max-size: "50m", max-file: "3" }
 
 services:
-  qwenflash:
-    # Digest sabit: ple-ref overlay dosyalari bu imajdaki vLLM surumune gore yazildi
-    image: vllm/vllm-openai:qwen38-flash-next@sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
-    container_name: qwenflash
+  qwen36:
+    # Qwen3.6-35B-A3B-NVFP4, vLLM v0.31.0 digest ile sabit (IMAGES.md). 2026-10-18 eval'inin
+    # sectigi model (docs/llm-eval.md); Flash-Next bu makinede artik acilmaz.
+    image: vllm/vllm-openai:v0.31.0@sha256:c1c9f6fd5c109ba7f0546a59f5b2f15fb87f64c77782e90a27b648b42a8e67c3
+    container_name: qwen36
     restart: always
     logging: *logging
     network_mode: host
     ipc: host
-    # Bellek tukenirse kernel once diger surecleri oldursun
     oom_score_adj: -500
     ulimits:
       memlock: -1
       stack: 67108864
-    environment:
-      - VLLM_PLE_QUANT_DIR=/ples_nvfp4
-      - VLLM_PLE_CPU_OFFLOAD=1
-      # Normal acilis ~10 dk; takilirsa 20 dk'da hata versin, restart: always yeniden denesin
-      - VLLM_PLE_OFFLOAD_READY_TIMEOUT=1200
     volumes:
-      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/worker_image_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/v1/ple_offload/worker.py:ro
-      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-ref/ple_layer_quant.py:/usr/local/lib/python3.12/dist-packages/vllm/models/qwen3_8_flash_next/nvidia/ple_layer.py:ro
-      - /opt/models/Qwen3.8-Flash-Next-NVFP4/ple-sidecar/ples_nvfp4:/ples_nvfp4:ro
-      - /opt/models/Qwen3.8-Flash-Next-NVFP4/qwen-nvfp4-modelopt:/model:ro
+      - /opt/models/Qwen3.6-35B-A3B-NVFP4:/model:ro
     deploy:
       resources:
         reservations:
@@ -32,19 +24,20 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    # --gpu-memory-utilization 0.80: vLLM acilista bu payin (97 GiB) bos olmasini ister; model
+    # ~40 GiB kullanir (agirliklar 20 GiB + KV 10 GiB + calisma alani). KV 10 GiB ~ 427k token,
+    # max-model-len 262144 modelin kendi siniri (config.json text_config).
     command: >
       --model /model
-      --served-model-name Qwen3.8-Flash-Next-NVFP4
-      --quantization modelopt_fp4
-      --distributed-executor-backend mp
+      --served-model-name Qwen3.6-35B-A3B-NVFP4
       --tensor-parallel-size 1
       --kv-cache-memory=10737418240
+      --gpu-memory-utilization 0.80
       --max-num-seqs 8
       --max-model-len 262144
       --max-num-batched-tokens 8192
       --enable-prefix-caching
-      --no-enable-flashinfer-autotune
-      --enable-auto-tool-choice --tool-call-parser qwen3_xml
+      --enable-auto-tool-choice --tool-call-parser qwen3_coder
       --reasoning-parser qwen3
       --host 127.0.0.1
       --port 8000
@@ -53,7 +46,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 25m
+      start_period: 15m
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:main@sha256:8b432fe0a65b91116afc7961365c6cca5379cc923171386a96691f3471f3cae9
