@@ -24,15 +24,18 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    # --gpu-memory-utilization 0.80: vLLM acilista bu payin (97 GiB) bos olmasini ister; model
-    # ~40 GiB kullanir (agirliklar 20 GiB + KV 10 GiB + calisma alani). KV 10 GiB ~ 427k token,
+    # Bellek: --kv-cache-memory KV'yi 10 GiB'e sabitler (509,895 token, hibrit GDN modeli).
+    # Bu ayar varken --gpu-memory-utilization KV boyutunu belirlemez; sadece acilis kapisidir:
+    # bos bellek < oran x toplam ise vLLM baslamaz (v0.31.0 v1/worker/utils.py request_memory).
+    # Calisma ayak izi ~31.7 GiB (agirliklar 20.37 + KV 10 + calisma alani). 0.35 -> ~42.5 GiB
+    # kapi: ayak izi + ~11 GiB pay. Eski 0.80 = 97 GiB kapiydi; sweep/Ollama varken restart olmazdi.
     # max-model-len 262144 modelin kendi siniri (config.json text_config).
     command: >
       --model /model
       --served-model-name Qwen3.6-35B-A3B-NVFP4
       --tensor-parallel-size 1
       --kv-cache-memory=10737418240
-      --gpu-memory-utilization 0.80
+      --gpu-memory-utilization 0.35
       --max-num-seqs 8
       --max-model-len 262144
       --max-num-batched-tokens 8192
