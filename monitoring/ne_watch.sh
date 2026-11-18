@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # node_exporter 200 disinda bir kod dondugunde bir kez kanit toplar ve cikar.
-out=/home/scura/ne_snapshot_$(date +%F_%H%M).txt
+out="$HOME"/ne_snapshot_$(date +%F_%H%M).txt
 while sleep 60; do
   code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' 127.0.0.1:9100/metrics)
   [ "$code" = 200 ] && continue
