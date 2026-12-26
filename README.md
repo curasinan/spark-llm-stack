@@ -27,8 +27,9 @@ Every service listens on `127.0.0.1` only. Nothing is published to the LAN or th
 - **Loopback only.** Host-networked services are started with an explicit `127.0.0.1` bind
   address, and published ports are written as `127.0.0.1:host:container`.
 - **Images pinned by digest.** Every `image:` line carries an `@sha256:` digest, so a moved tag
-  cannot change what runs. `IMAGES.md` records the index and arm64 manifest digests and where
-  the offline image backups live.
+  cannot change what runs. `IMAGES.md` covers the vLLM images only: their index and arm64
+  manifest digests and where their offline backups live. The other digests are in the compose
+  files.
 - **Model weights verified and read-only.** Model directories are mounted `:ro`. The
   `model-*.sha256` files are SHA-256 manifests of the downloaded weights.
 - **Secrets stay out of the repo.** `.env` files are git-ignored. The Grafana admin password is
@@ -81,7 +82,7 @@ curl -s http://127.0.0.1:8000/health && docker ps --filter name=qwen36
 | `compose.monitoring.yml` | Prometheus, node_exporter, Grafana |
 | `compose.eval.yml` | Model-selection eval candidates, a separate Compose project on port 8001 |
 | `monitoring/` | Prometheus scrape config, Grafana provisioning, dashboards as code (`gen_dashboard.py`) |
-| `IMAGES.md` | Image digests and the backup and restore procedure (skopeo) |
+| `IMAGES.md` | vLLM image digests and their backup and restore procedure (skopeo) |
 | `model-*.sha256`, `model.sha256` | SHA-256 manifests of model weights (`model.sha256` belongs to a retired model) |
 | `systemd/` | A unit from the retired model's setup, kept for reference |
 | `docs/llm-eval.md` | Model-selection eval procedure (Turkish) |

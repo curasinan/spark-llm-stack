@@ -1,4 +1,6 @@
-sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
+# vLLM imajlari: digest ve yedek
+
+Burada yalniz vLLM imajlari var. Diger servislerin digest'leri compose dosyalarindaki `image:` satirlarinda.
 
 ## vLLM imaj yedegi
 - Uretimde degil (2026-10-19): Flash-Next bu makinede acilmaz; imaj ve yedegi diskte kalir.
