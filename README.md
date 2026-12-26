@@ -33,7 +33,9 @@ Every service listens on `127.0.0.1` only. Nothing is published to the LAN or th
 - **Model weights verified and read-only.** Model directories are mounted `:ro`. The
   `model-*.sha256` files are SHA-256 manifests of the downloaded weights.
 - **Secrets stay out of the repo.** `.env` files are git-ignored. The Grafana admin password is
-  read from `GRAFANA_ADMIN_PASSWORD`.
+  read from `GRAFANA_ADMIN_PASSWORD`, the Telegram bot token and chat id from
+  `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Container environment variables are visible in
+  `docker inspect` and to Portainer admins.
 - **Bounded logs.** All containers share a 50 MB x 3 log rotation policy.
 
 ### Known limitations
@@ -62,7 +64,9 @@ Start the main stack:
 docker compose up -d
 ```
 
-Start monitoring (create a `.env` file with `GRAFANA_ADMIN_PASSWORD=...` first):
+Start monitoring. First create a `.env` file (mode 600) with `GRAFANA_ADMIN_PASSWORD=...`,
+`TELEGRAM_BOT_TOKEN=...` and `TELEGRAM_CHAT_ID=...`; Compose refuses to run this file without the
+two Telegram values:
 
 ```bash
 docker compose -f compose.monitoring.yml up -d
@@ -74,6 +78,30 @@ vLLM takes a few minutes to load the model. Check it with:
 curl -s http://127.0.0.1:8000/health && docker ps --filter name=qwen36
 ```
 
+## Alerts
+
+Grafana evaluates three rules every minute and sends a Telegram message when one fires and when
+it resolves. The files are in `monitoring/grafana/provisioning/alerting/`.
+
+| Rule | Fires after |
+|---|---|
+| `node-exporter down` | 5 minutes |
+| `prometheus down` | 5 minutes |
+| `vllm down` | 15 minutes, because loading the model takes a few minutes |
+
+A rule fires when `up` is 0, when the series is missing, and when the query fails. If Prometheus
+itself is down, all three fire, so look at Prometheus first. A reminder is sent every 24 hours.
+
+Limits:
+
+- If the whole machine, Grafana, or the internet connection is down, no message is sent. Covering
+  that needs a check that runs outside this machine.
+- Only these three targets are watched. Open WebUI, Portainer, and Phoenix are not.
+- Stopping vLLM on purpose for more than 15 minutes, for example for an eval, also alerts.
+  Create a silence in Grafana first.
+- Deleting the files does not remove the alerts from Grafana's database. Use `deleteRules`,
+  `resetPolicies`, and `deleteContactPoints` in a provisioning file.
+
 ## Repository layout
 
 | Path | Contents |
@@ -81,7 +109,7 @@ curl -s http://127.0.0.1:8000/health && docker ps --filter name=qwen36
 | `docker-compose.yml` | Main stack: vLLM, Open WebUI, Portainer, Phoenix |
 | `compose.monitoring.yml` | Prometheus, node_exporter, Grafana |
 | `compose.eval.yml` | Model-selection eval candidates, a separate Compose project on port 8001 |
-| `monitoring/` | Prometheus scrape config, Grafana provisioning, dashboards as code (`gen_dashboard.py`) |
+| `monitoring/` | Prometheus scrape config, Grafana provisioning (datasource, dashboards, alerts), dashboards as code (`gen_dashboard.py`) |
 | `IMAGES.md` | vLLM image digests and their backup and restore procedure (skopeo) |
 | `model-*.sha256`, `model.sha256` | SHA-256 manifests of model weights (`model.sha256` belongs to a retired model) |
 | `systemd/` | A unit from the retired model's setup, kept for reference |

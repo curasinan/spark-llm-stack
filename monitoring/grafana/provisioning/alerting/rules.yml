@@ -1,0 +1,75 @@
+apiVersion: 1
+# Sorgu bilerek "up" (== 0 yok): "up == 0" saglikli durumda bos doner, noDataState: Alerting ile
+# surekli alarm uretirdi. Esik karsilastirmasini B yapar.
+# noDataState / execErrState: Alerting -> seri kaybolursa ya da Prometheus cevap vermezse de alarm cikar.
+groups:
+  - orgId: 1
+    name: servis-ayakta
+    folder: Spark
+    interval: 1m
+    rules:
+      - uid: up-node
+        title: node-exporter down
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'up{job="node"}', instant: true, range: false }
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 5m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: node-exporter 5 dakikadir scrape edilemiyor ya da verisi yok.
+
+      - uid: up-prometheus
+        title: prometheus down
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'up{job="prometheus"}', instant: true, range: false }
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 5m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: Prometheus 5 dakikadir cevap vermiyor ya da kendi verisi yok.
+
+      - uid: up-vllm
+        title: vllm down
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'up{job="vllm"}', instant: true, range: false }
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 15m   # model yuklemesi birkac dakika surer; normal restart alarm uretmesin
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: vLLM (qwen36) 15 dakikadir scrape edilemiyor ya da verisi yok.
