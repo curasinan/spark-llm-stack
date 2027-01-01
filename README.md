@@ -20,7 +20,7 @@ Every service listens on `127.0.0.1` only. Nothing is published to the LAN or th
 | Prometheus | `prom/prometheus` | `127.0.0.1:9090` | `compose.monitoring.yml` |
 | node_exporter | `prom/node-exporter` | `127.0.0.1:9100` | `compose.monitoring.yml` |
 | Grafana | `grafana/grafana` | `127.0.0.1:3001` | `compose.monitoring.yml` |
-| Eval candidates (one at a time) | `vllm/vllm-openai:v0.31.0` | `127.0.0.1:8001` | `compose.eval.yml` |
+| Eval candidates (one at a time) | `vllm/vllm-openai:v0.31.0`; `v0.36.0` for the Qwen4 trial | `127.0.0.1:8001` | `compose.eval.yml` |
 
 ## Security posture
 

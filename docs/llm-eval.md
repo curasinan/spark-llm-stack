@@ -16,6 +16,8 @@
   (max_tokens 8192, reasoning_effort low, temperature sunucunun varsayılanı).
   `scripts/llm_eval.py run` protokol dışı bir container'ı ölçmeden reddeder, `report` ise
   farklı vaka/ayar/protokolle alınmış sonuçları karşılaştırmaz.
+- Qwen4 denemesi (2027-01, profil `qwen4-35b`) bu protokolün parçası değil: vLLM v0.36.0,
+  `--max-model-len 131072`, KV 8 GiB. `scripts/llm_eval.py run` onu bu ayarlarla reddeder.
 - Pencere: haber hattının boşta olduğu bir zaman, cutover'dan ayrı bir gün. Ölçülen süre
   (2026-10-18): aday başına açılış birkaç dakika, ölçüm 10-20 dakika.
 - `/opt/models/Qwen3.8-Flash-Next-NVFP4` klasörüne hiçbir adım yazmaz; klasör diskte kalır.

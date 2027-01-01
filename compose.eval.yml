@@ -1,4 +1,5 @@
 # Model secimi eval'i: iki aday, ayni protokol (KV cache 4 GiB, max-model-len 32768), port 8001.
+# Ucuncu servis, eval-qwen4-35b, ayri bir denemedir: kendi imaji ve kendi ayarlari var, asagida.
 # Ana docker-compose.yml'e dokunmaz: ayri proje (llm-eval), her aday kendi profilinde, tek tek kalkar.
 # Flash-Next aday degil (2026-10-18): acilista 0.92 x 121.7 GiB = 112 GiB bos bellek ister, makinede
 # masaustu ve stack konteynerleri ile ~106 GiB kalir; bu projede o model acilmaz. Prosedur: docs/llm-eval.md
@@ -88,3 +89,56 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15m
+
+  # Qwen4 denemesi (denetci modeli adayi). Yukaridaki iki adayin protokolu degil: denetcinin istegi
+  # ~60K girdi + 16K cikti, bu yuzden max-model-len 131072.
+  # - language-model-only zorunlu: goruntu kodlayicisi GB10'da R595+ surucu ister, surucu 580'de sabit.
+  # - moe-backend verilmez: auto FLASHINFER_CUTLASS'i secmeli. Marlin 0.36.0'da GB10 icin hazir derlenmemis.
+  # - trust-remote-code: 0.36.0'da yerlesik Qwen4 tokenizer'i yok. Kod /model icinden gelir, mount :ro.
+  # - cpu_offload false: n-gram tablosu icin ikinci, sabitlenmis bir bellek ayirmasi olmasin.
+  # - MTP kapali (speculative-config yok). KV BF16: NVIDIA'nin dogruluk olcumundeki ayar.
+  # - gpu-memory-utilization 0.70: acilis kapisi, 85 GiB bos ister; qwen36 calisirken acilmaz.
+  #   Tersi korunmaz: once bu servis indirilir, sonra qwen36 acilir.
+  # - DEBUG yalniz uydurma metinle ve tek komutta: EVAL_VLLM_LOG=DEBUG docker compose ... up -d
+  eval-qwen4-35b:
+    profiles: [qwen4-35b]
+    image: vllm/vllm-openai:v0.36.0@sha256:690e6f539ad5745f0637f6eb0aff180733778e80c3a15fbed66952b131456aa2
+    container_name: eval-qwen4-35b
+    restart: "no"
+    logging: *logging
+    network_mode: host
+    ipc: host
+    oom_score_adj: 500
+    environment:
+      HF_HUB_OFFLINE: "1"
+      VLLM_ENGINE_READY_TIMEOUT_S: "1800"
+      VLLM_USE_RUST_FRONTEND: "0"
+      VLLM_LOGGING_LEVEL: ${EVAL_VLLM_LOG:-INFO}
+    volumes:
+      - /opt/models/Qwen4-35B-A3B-NVFP4:/model:ro
+    deploy: *gpu
+    command: >
+      --model /model
+      --served-model-name Qwen4-35B-A3B-NVFP4
+      --trust-remote-code
+      --language-model-only
+      --tensor-parallel-size 1
+      --kv-cache-memory-bytes 8589934592
+      --kv-cache-dtype bfloat16
+      --gpu-memory-utilization 0.70
+      --max-num-seqs 8
+      --max-model-len 131072
+      --max-num-batched-tokens 8192
+      --enable-prefix-caching
+      --disable-flashinfer-autotune
+      --engram-config '{"cpu_offload": false}'
+      --enable-auto-tool-choice --tool-call-parser qwen4
+      --reasoning-parser qwen4
+      --host 127.0.0.1
+      --port 8001
+    healthcheck:
+      test: *health-test
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40m
