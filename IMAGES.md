@@ -16,3 +16,9 @@ sha256:fc120ece0a388cc0aa1caad4a9f1cd92113484ab7ec2fd0efadd62585be05bf8
 - Yedek: /opt/backups/vllm-v0.31.0-arm64.tar (skopeo, docker-archive)
 - Geri yukleme: docker load -i /opt/backups/vllm-v0.31.0-arm64.tar; image satiri vllm-backup:v0.31.0-arm64
 - Ana docker-compose.yml bu imaji kullanir: servis qwen36, model Qwen3.6-35B-A3B-NVFP4, port 8000 (2026-10-19).
+
+## vLLM v0.36.0 (Qwen4 denemesi, compose.eval.yml)
+- Index digest (compose.eval.yml'de sabit): sha256:690e6f539ad5745f0637f6eb0aff180733778e80c3a15fbed66952b131456aa2
+- arm64 manifest digest: sha256:9007d5ec6d68eaa46ce396b0c69fa260e970a7ac16be78e89d74c07ebba42fea (41 katman)
+- Yedek: deneme suresince yok. Uretime gecerse skopeo ile alinir.
+- Uretimde degil: docker-compose.yml v0.31.0 imajinda kalir.
